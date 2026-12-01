@@ -44,10 +44,35 @@ public class CreateOnlyKafkaAdmin extends KafkaAdmin {
 				.toList();
 		if (missing.isEmpty()) {
 			log.info("Topics Kafka ya existentes, sin modificaciones: {}", names(candidates));
-		} else {
+			return missing;
+		}
+
+		List<NewTopic> compatible = compatibleReplicas(missing);
+		if (compatible.size() == missing.size()) {
 			log.info("Topics Kafka inexistentes, seran creados: {}", names(missing));
 		}
-		return missing;
+		return compatible;
+	}
+
+	private List<NewTopic> compatibleReplicas(List<NewTopic> topics) {
+		try (Admin admin = createAdmin()) {
+			int brokerCount = admin.describeCluster().nodes().get(getOperationTimeout(), TimeUnit.SECONDS).size();
+			List<NewTopic> compatible = topics.stream()
+					.filter(topic -> topic.replicationFactor() <= brokerCount)
+					.toList();
+			if (compatible.size() != topics.size()) {
+				log.warn("Topics Kafka con replication factor superior a los {} brokers disponibles; no se declararan",
+						brokerCount);
+			}
+			return compatible;
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			log.error("Interrumpido al verificar los brokers disponibles; no se crea ningun topic", ex);
+			return List.of();
+		} catch (Exception ex) {
+			log.error("No fue posible verificar los brokers disponibles; no se crea ningun topic", ex);
+			return List.of();
+		}
 	}
 
 	private List<String> names(Collection<NewTopic> topics) {

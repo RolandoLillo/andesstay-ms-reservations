@@ -23,6 +23,9 @@ La clave del mensaje es `String.valueOf(resourceId)` en ambos tópicos.
 | `andesstay.kafka.topics.{events,activity}.partitions` | `3` | `KAFKA_TOPIC_PARTITIONS` |
 | `andesstay.kafka.topics.{events,activity}.replicas` | `3` | `KAFKA_TOPIC_REPLICATION_FACTOR` |
 | `andesstay.kafka.topics.{events,activity}.min-insync-replicas` | `2` | `KAFKA_MIN_INSYNC_REPLICAS` |
+| `andesstay.kafka.topics.{events,activity}.cleanup-policy` | `delete` | `RESERVATIONS_EVENTS_CLEANUP_POLICY` / `RESERVATIONS_ACTIVITY_CLEANUP_POLICY` |
+| `andesstay.kafka.topics.events.retention-ms` | `604800000` (7 días) | `RESERVATIONS_EVENTS_RETENTION_MS` |
+| `andesstay.kafka.topics.activity.retention-ms` | `86400000` (1 día) | `RESERVATIONS_ACTIVITY_RETENTION_MS` |
 
 Para un broker local, configurar `KAFKA_TOPIC_REPLICATION_FACTOR=1` y `KAFKA_MIN_INSYNC_REPLICAS=1`.
 

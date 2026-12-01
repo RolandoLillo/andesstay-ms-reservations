@@ -36,9 +36,9 @@ public class KafkaMessagingProperties {
 	}
 
 	public static class Topics {
-		private Topic events = new Topic("reservations.events");
+		private Topic events = new Topic("reservations.events", 604800000L, "delete");
 
-		private Topic activity = new Topic("reservations.activity");
+		private Topic activity = new Topic("reservations.activity", 86400000L, "delete");
 
 		public Topic getEvents() {
 			return events;
@@ -66,11 +66,21 @@ public class KafkaMessagingProperties {
 
 		private int minInsyncReplicas = 2;
 
+		private long retentionMs = 604800000L;
+
+		private String cleanupPolicy = "delete";
+
 		public Topic() {
 		}
 
 		public Topic(String name) {
 			this.name = name;
+		}
+
+		public Topic(String name, long retentionMs, String cleanupPolicy) {
+			this.name = name;
+			this.retentionMs = retentionMs;
+			this.cleanupPolicy = cleanupPolicy;
 		}
 
 		public String getName() {
@@ -103,6 +113,22 @@ public class KafkaMessagingProperties {
 
 		public void setMinInsyncReplicas(int minInsyncReplicas) {
 			this.minInsyncReplicas = minInsyncReplicas;
+		}
+
+		public long getRetentionMs() {
+			return retentionMs;
+		}
+
+		public void setRetentionMs(long retentionMs) {
+			this.retentionMs = retentionMs;
+		}
+
+		public String getCleanupPolicy() {
+			return cleanupPolicy;
+		}
+
+		public void setCleanupPolicy(String cleanupPolicy) {
+			this.cleanupPolicy = cleanupPolicy;
 		}
 	}
 

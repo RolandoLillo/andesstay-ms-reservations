@@ -39,12 +39,15 @@ public class KafkaTopicAdminConfig {
 	}
 
 	private NewTopic buildTopic(KafkaMessagingProperties.Topic topic) {
-		log.info("Declarando topic Kafka name={} partitions={} replicas={} min.insync.replicas={}",
-				topic.getName(), topic.getPartitions(), topic.getReplicas(), topic.getMinInsyncReplicas());
+		log.info("Declarando topic Kafka name={} partitions={} replicas={} min.insync.replicas={} cleanup.policy={} retention.ms={}",
+				topic.getName(), topic.getPartitions(), topic.getReplicas(),
+				topic.getMinInsyncReplicas(), topic.getCleanupPolicy(), topic.getRetentionMs());
 		return TopicBuilder.name(topic.getName())
 				.partitions(topic.getPartitions())
 				.replicas(topic.getReplicas())
 				.config(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, String.valueOf(topic.getMinInsyncReplicas()))
+				.config(TopicConfig.CLEANUP_POLICY_CONFIG, topic.getCleanupPolicy())
+				.config(TopicConfig.RETENTION_MS_CONFIG, String.valueOf(topic.getRetentionMs()))
 				.build();
 	}
 }
