@@ -35,6 +35,31 @@ Los tres casos se registran en logs al arrancar:
 2. `Topics Kafka ya existentes, sin modificaciones: [...]`
 3. `Brokers Kafka no disponibles; no se crea ningun topic. Topics declarados: [...]`
 
+## Productor
+
+`KafkaProducerConfig` construye un `ProducerFactory<String, Object>` y el `KafkaTemplate` usado por ambos tópicos.
+
+| Propiedad | Default | Variable de entorno |
+| --- | --- | --- |
+| `andesstay.kafka.producer.enable-idempotence` | `true` | `KAFKA_PRODUCER_ENABLE_IDEMPOTENCE` |
+| `andesstay.kafka.producer.acks` | `all` | `KAFKA_PRODUCER_ACKS` |
+| `andesstay.kafka.producer.retries` | `10` | `KAFKA_PRODUCER_RETRIES` |
+| `andesstay.kafka.producer.delivery-timeout-ms` | `120000` | `KAFKA_PRODUCER_DELIVERY_TIMEOUT_MS` |
+| `andesstay.kafka.producer.request-timeout-ms` | `30000` | `KAFKA_PRODUCER_REQUEST_TIMEOUT_MS` |
+| `andesstay.kafka.producer.linger-ms` | `20` | `KAFKA_PRODUCER_LINGER_MS` |
+| `andesstay.kafka.producer.batch-size` | `16384` | `KAFKA_PRODUCER_BATCH_SIZE` |
+| `andesstay.kafka.producer.max-in-flight-requests-per-connection` | `5` | `KAFKA_PRODUCER_MAX_IN_FLIGHT` |
+
+Si la configuración solicitada incumple `delivery.timeout.ms >= linger.ms + request.timeout.ms`, se eleva
+`delivery.timeout.ms` automáticamente y se registra un aviso. Al arrancar, un `ApplicationRunner` registra
+los valores efectivos de `ProducerConfig` (sin secretos ni contenido de `.env`):
+
+```
+ProducerConfig efectivos: bootstrap.servers=... enable.idempotence=true acks=all retries=10
+delivery.timeout.ms=120000 request.timeout.ms=30000 linger.ms=20 batch.size=16384
+max.in.flight.requests.per.connection=5 key.serializer=... value.serializer=...
+```
+
 ## Flujo
 
 1. `POST /api/reservations` (`create`) publica `RESERVATION_CREATED` en ambos tópicos.

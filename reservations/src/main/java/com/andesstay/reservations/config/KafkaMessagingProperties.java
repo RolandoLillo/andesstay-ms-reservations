@@ -9,6 +9,8 @@ public class KafkaMessagingProperties {
 
 	private Topics topics = new Topics();
 
+	private Producer producer = new Producer();
+
 	public String getSource() {
 		return source;
 	}
@@ -23,6 +25,14 @@ public class KafkaMessagingProperties {
 
 	public void setTopics(Topics topics) {
 		this.topics = topics;
+	}
+
+	public Producer getProducer() {
+		return producer;
+	}
+
+	public void setProducer(Producer producer) {
+		this.producer = producer;
 	}
 
 	public static class Topics {
@@ -93,6 +103,92 @@ public class KafkaMessagingProperties {
 
 		public void setMinInsyncReplicas(int minInsyncReplicas) {
 			this.minInsyncReplicas = minInsyncReplicas;
+		}
+	}
+
+	public static class Producer {
+		private boolean enableIdempotence = true;
+
+		private String acks = "all";
+
+		private int retries = 10;
+
+		private int deliveryTimeoutMs = 120000;
+
+		private int requestTimeoutMs = 30000;
+
+		private int lingerMs = 20;
+
+		private int batchSize = 16384;
+
+		private int maxInFlightRequestsPerConnection = 5;
+
+		public boolean isEnableIdempotence() {
+			return enableIdempotence;
+		}
+
+		public void setEnableIdempotence(boolean enableIdempotence) {
+			this.enableIdempotence = enableIdempotence;
+		}
+
+		public String getAcks() {
+			return acks;
+		}
+
+		public void setAcks(String acks) {
+			this.acks = acks;
+		}
+
+		public int getRetries() {
+			return retries;
+		}
+
+		public void setRetries(int retries) {
+			this.retries = retries;
+		}
+
+		public int getDeliveryTimeoutMs() {
+			return deliveryTimeoutMs;
+		}
+
+		public void setDeliveryTimeoutMs(int deliveryTimeoutMs) {
+			this.deliveryTimeoutMs = deliveryTimeoutMs;
+		}
+
+		public int getRequestTimeoutMs() {
+			return requestTimeoutMs;
+		}
+
+		public void setRequestTimeoutMs(int requestTimeoutMs) {
+			this.requestTimeoutMs = requestTimeoutMs;
+		}
+
+		public int getLingerMs() {
+			return lingerMs;
+		}
+
+		public void setLingerMs(int lingerMs) {
+			this.lingerMs = lingerMs;
+		}
+
+		public int getBatchSize() {
+			return batchSize;
+		}
+
+		public void setBatchSize(int batchSize) {
+			this.batchSize = batchSize;
+		}
+
+		public int getMaxInFlightRequestsPerConnection() {
+			return maxInFlightRequestsPerConnection;
+		}
+
+		public void setMaxInFlightRequestsPerConnection(int maxInFlightRequestsPerConnection) {
+			this.maxInFlightRequestsPerConnection = maxInFlightRequestsPerConnection;
+		}
+
+		public int effectiveDeliveryTimeoutMs() {
+			return Math.max(deliveryTimeoutMs, lingerMs + requestTimeoutMs);
 		}
 	}
 }
