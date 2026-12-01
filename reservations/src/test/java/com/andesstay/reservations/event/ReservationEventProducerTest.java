@@ -4,6 +4,7 @@ import com.andesstay.reservations.config.KafkaMessagingProperties;
 import com.andesstay.reservations.domain.Reservation;
 import com.andesstay.reservations.domain.ReservationStatus;
 import com.andesstay.reservations.exception.EventPublishException;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.Test;
@@ -15,13 +16,17 @@ import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -46,6 +51,12 @@ class ReservationEventProducerTest {
 				.guests(2)
 				.customerName("Juan Perez")
 				.build();
+	}
+
+	private Map<String, String> headers(ProducerRecord<String, Object> record) {
+		Map<String, String> values = new HashMap<>();
+		record.headers().forEach(header -> values.put(header.key(), new String(header.value(), StandardCharsets.UTF_8)));
+		return values;
 	}
 
 	@Test
@@ -99,29 +110,48 @@ class ReservationEventProducerTest {
 
 	@SuppressWarnings("unchecked")
 	@Test
-	void publishPublicaEnEventsYActivityConLaMismaClave() {
+	void publishPublicaEnAmbosTopicosConClaveYHeaders() {
 		KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
 		SendResult<String, Object> sendResult = mock(SendResult.class);
 		when(sendResult.getRecordMetadata()).thenReturn(
 				new RecordMetadata(new TopicPartition("reservations.events", 0), 0L, 0, 0L, 1, 1));
-		when(kafkaTemplate.send(anyString(), anyString(), any()))
+		when(kafkaTemplate.send(any(ProducerRecord.class)))
 				.thenReturn(CompletableFuture.completedFuture(sendResult));
 		ReservationEventProducer producer = new ReservationEventProducer(kafkaTemplate, properties());
+		ReservationEvent event = ReservationEvent.created(sampleReservation(), "user-1");
 
-		producer.publish(ReservationEvent.created(sampleReservation(), "user-1"));
+		producer.publish(event);
 
-		ArgumentCaptor<String> topics = ArgumentCaptor.forClass(String.class);
-		ArgumentCaptor<String> keys = ArgumentCaptor.forClass(String.class);
-		verify(kafkaTemplate, times(2)).send(topics.capture(), keys.capture(), any());
-		assertEquals(java.util.List.of("reservations.events", "reservations.activity"), topics.getAllValues());
-		assertEquals(java.util.List.of("7", "7"), keys.getAllValues());
+		ArgumentCaptor<ProducerRecord<String, Object>> captor = ArgumentCaptor.forClass(ProducerRecord.class);
+		verify(kafkaTemplate, times(2)).send(captor.capture());
+		List<ProducerRecord<String, Object>> records = captor.getAllValues();
+		assertEquals(List.of("reservations.events", "reservations.activity"),
+				records.stream().map(ProducerRecord::topic).toList());
+		assertEquals(List.of("7", "7"), records.stream().map(ProducerRecord::key).toList());
+		assertInstanceOf(ReservationEvent.class, records.get(0).value());
+		assertInstanceOf(ReservationActivity.class, records.get(1).value());
+		assertEquals(event.eventId(), ((ReservationActivity) records.get(1).value()).eventId());
+
+		Map<String, String> eventsHeaders = headers(records.get(0));
+		Map<String, String> activityHeaders = headers(records.get(1));
+		assertEquals(event.eventId(), eventsHeaders.get(ReservationEventHeaders.EVENT_ID));
+		assertEquals(event.eventId(), activityHeaders.get(ReservationEventHeaders.EVENT_ID));
+		assertEquals(event.action().name(), eventsHeaders.get(ReservationEventHeaders.EVENT_TYPE));
+		assertEquals(event.action().name(), activityHeaders.get(ReservationEventHeaders.EVENT_TYPE));
+		assertNotNull(eventsHeaders.get(ReservationEventHeaders.CORRELATION_ID));
+		assertEquals(eventsHeaders.get(ReservationEventHeaders.CORRELATION_ID),
+				activityHeaders.get(ReservationEventHeaders.CORRELATION_ID));
+		assertEquals("andesstay-ms-reservations", eventsHeaders.get(ReservationEventHeaders.SOURCE));
+		assertEquals("andesstay-ms-reservations", activityHeaders.get(ReservationEventHeaders.SOURCE));
+		assertEquals(event.occurredAt().toString(), eventsHeaders.get(ReservationEventHeaders.TIMESTAMP));
+		assertEquals(event.occurredAt().toString(), activityHeaders.get(ReservationEventHeaders.TIMESTAMP));
 	}
 
 	@SuppressWarnings("unchecked")
 	@Test
 	void publishPropagaExcepcionesCuandoElBrokerNoResponde() {
 		KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
-		when(kafkaTemplate.send(anyString(), anyString(), any()))
+		when(kafkaTemplate.send(any(ProducerRecord.class)))
 				.thenThrow(new IllegalStateException("broker no disponible"));
 
 		ReservationEventProducer producer = new ReservationEventProducer(kafkaTemplate, properties());
@@ -134,7 +164,7 @@ class ReservationEventProducerTest {
 	@Test
 	void publishPropagaExcepcionesCuandoElEnvioFallaDeFormaAsincrona() {
 		KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
-		when(kafkaTemplate.send(anyString(), anyString(), any()))
+		when(kafkaTemplate.send(any(ProducerRecord.class)))
 				.thenReturn(CompletableFuture.failedFuture(new RuntimeException("fallo en el envio")));
 
 		ReservationEventProducer producer = new ReservationEventProducer(kafkaTemplate, properties());

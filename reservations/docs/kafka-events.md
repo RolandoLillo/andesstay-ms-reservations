@@ -60,6 +60,25 @@ delivery.timeout.ms=120000 request.timeout.ms=30000 linger.ms=20 batch.size=1638
 max.in.flight.requests.per.connection=5 key.serializer=... value.serializer=...
 ```
 
+## Clave y headers
+
+Ambos tópicos usan como key `String.valueOf(resourceId)` (id de reserva), por lo que los eventos de una
+misma reserva quedan en la misma partición.
+
+Todos los mensajes llevan estos headers (`ReservationEventHeaders`), con valores UTF-8:
+
+| Header | Valor |
+| --- | --- |
+| `eventId` | Igual al `eventId` del payload (UUID) |
+| `eventType` | `action` del payload (`RESERVATION_CREATED` / `RESERVATION_STATUS_CHANGED`) |
+| `correlationId` | UUID compartido por los dos mensajes publicados en el mismo caso de uso |
+| `source` | `andesstay.kafka.source` (default `andesstay-ms-reservations`) |
+| `timestamp` | `occurredAt` del payload en ISO-8601 UTC |
+
+El payload de `reservations.events` no se modifica y `ms-audit` sigue deserializándolo con
+`spring.json.use.type.headers=false`. El productor desactiva el header de tipo de Spring (`__TypeId__`) para
+que solo aparezcan los headers declarados aquí.
+
 ## Flujo
 
 1. `POST /api/reservations` (`create`) publica `RESERVATION_CREATED` en ambos tópicos.
