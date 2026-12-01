@@ -50,6 +50,12 @@ public class KafkaMessagingProperties {
 	public static class Topic {
 		private String name;
 
+		private int partitions = 3;
+
+		private int replicas = 3;
+
+		private int minInsyncReplicas = 2;
+
 		public Topic() {
 		}
 
@@ -63,6 +69,30 @@ public class KafkaMessagingProperties {
 
 		public void setName(String name) {
 			this.name = name;
+		}
+
+		public int getPartitions() {
+			return partitions;
+		}
+
+		public void setPartitions(int partitions) {
+			this.partitions = partitions;
+		}
+
+		public int getReplicas() {
+			return replicas;
+		}
+
+		public void setReplicas(int replicas) {
+			this.replicas = replicas;
+		}
+
+		public int getMinInsyncReplicas() {
+			return minInsyncReplicas;
+		}
+
+		public void setMinInsyncReplicas(int minInsyncReplicas) {
+			this.minInsyncReplicas = minInsyncReplicas;
 		}
 	}
 }

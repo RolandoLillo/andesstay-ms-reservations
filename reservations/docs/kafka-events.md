@@ -13,6 +13,28 @@ Este servicio publica dos eventos por cada caso de uso que antes publicaba únic
 
 La clave del mensaje es `String.valueOf(resourceId)` en ambos tópicos.
 
+## Declaración de tópicos (`KafkaAdmin`)
+
+`KafkaTopicAdminConfig` declara dos beans `NewTopic` con `TopicBuilder` y un `KafkaAdmin` propio:
+
+| Propiedad | Default | Variable de entorno |
+| --- | --- | --- |
+| `andesstay.kafka.topics.{events,activity}.name` | ver tabla anterior | `RESERVATIONS_EVENTS_TOPIC` / `RESERVATIONS_ACTIVITY_TOPIC` |
+| `andesstay.kafka.topics.{events,activity}.partitions` | `3` | `KAFKA_TOPIC_PARTITIONS` |
+| `andesstay.kafka.topics.{events,activity}.replicas` | `3` | `KAFKA_TOPIC_REPLICATION_FACTOR` |
+| `andesstay.kafka.topics.{events,activity}.min-insync-replicas` | `2` | `KAFKA_MIN_INSYNC_REPLICAS` |
+
+Para un broker local, configurar `KAFKA_TOPIC_REPLICATION_FACTOR=1` y `KAFKA_MIN_INSYNC_REPLICAS=1`.
+
+`CreateOnlyKafkaAdmin` consulta los tópicos existentes y solo pasa al `KafkaAdmin` los que faltan.
+Por eso no modifica particiones ni configuraciones creadas por `kafka-init` (`--if-not-exists`).
+`fatalIfBrokerNotAvailable=false`: si los brokers están caídos, se registra el error y el contexto arranca.
+Los tres casos se registran en logs al arrancar:
+
+1. `Topics Kafka inexistentes, seran creados: [...]`
+2. `Topics Kafka ya existentes, sin modificaciones: [...]`
+3. `Brokers Kafka no disponibles; no se crea ningun topic. Topics declarados: [...]`
+
 ## Flujo
 
 1. `POST /api/reservations` (`create`) publica `RESERVATION_CREATED` en ambos tópicos.
