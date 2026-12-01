@@ -1,5 +1,6 @@
 package com.andesstay.reservations.event;
 
+import com.andesstay.reservations.config.KafkaMessagingProperties;
 import com.andesstay.reservations.exception.EventPublishException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -20,29 +21,34 @@ public class ReservationEventProducer {
 
 	private static final long PUBLISH_TIMEOUT_SECONDS = 5;
 
-	private final KafkaTemplate<String, ReservationEvent> kafkaTemplate;
+	private final KafkaTemplate<String, Object> kafkaTemplate;
+
+	private final KafkaMessagingProperties properties;
 
 	public void publish(ReservationEvent event) {
+		String key = String.valueOf(event.resourceId());
+		String eventsTopic = properties.getTopics().getEvents().getName();
+		String activityTopic = properties.getTopics().getActivity().getName();
+		send(eventsTopic, key, event);
+		send(activityTopic, key, ReservationActivity.from(event));
+	}
+
+	private void send(String topic, String key, Object payload) {
 		try {
-			SendResult<String, ReservationEvent> result = kafkaTemplate.send(
-					ReservationEvent.RESERVATIONS_TOPIC, String.valueOf(event.resourceId()), event)
+			SendResult<String, Object> result = kafkaTemplate.send(topic, key, payload)
 					.get(PUBLISH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-			log.info("Evento {} de la reserva {} publicado en el topico {} (particion {})",
-					event.action(), event.resourceId(), ReservationEvent.RESERVATIONS_TOPIC,
-					result.getRecordMetadata().partition());
+			log.info("Evento publicado en el topico {} con clave {} (particion {})",
+					topic, key, result.getRecordMetadata().partition());
 		} catch (InterruptedException ex) {
 			Thread.currentThread().interrupt();
-			log.error("Interrumpido al publicar el evento {} de la reserva {} en el topico {}",
-					event.action(), event.resourceId(), ReservationEvent.RESERVATIONS_TOPIC, ex);
-			throw new EventPublishException("Publicacion interrumpida en " + ReservationEvent.RESERVATIONS_TOPIC, ex);
+			log.error("Interrumpido al publicar en el topico {} con clave {}", topic, key, ex);
+			throw new EventPublishException("Publicacion interrumpida en " + topic, ex);
 		} catch (ExecutionException | TimeoutException ex) {
-			log.error("No se pudo publicar el evento {} de la reserva {} en el topico {}",
-					event.action(), event.resourceId(), ReservationEvent.RESERVATIONS_TOPIC, ex);
-			throw new EventPublishException("No se pudo publicar en " + ReservationEvent.RESERVATIONS_TOPIC, ex);
+			log.error("No se pudo publicar en el topico {} con clave {}", topic, key, ex);
+			throw new EventPublishException("No se pudo publicar en " + topic, ex);
 		} catch (RuntimeException ex) {
-			log.error("No se pudo encolar el evento {} de la reserva {} hacia el topico {}",
-					event.action(), event.resourceId(), ReservationEvent.RESERVATIONS_TOPIC, ex);
-			throw new EventPublishException("No se pudo encolar en " + ReservationEvent.RESERVATIONS_TOPIC, ex);
+			log.error("No se pudo encolar el evento hacia el topico {} con clave {}", topic, key, ex);
+			throw new EventPublishException("No se pudo encolar en " + topic, ex);
 		}
 	}
 }
